@@ -1,3 +1,22 @@
+[0.14.1]
+
+- Update langfuse 4.80.0 to 4.88.0. The update applies 23 PostgreSQL migrations (session views, AI gateway spend
+  limits and guardrails, organisation scoped model definitions, role assignment expiry and tags, a public sharing
+  setting, and a background migration that copies the audit log into ClickHouse). One of them repairs role assignments
+  that disagree with organisation and project memberships, by deleting the wrong rows and adding the missing ones, and
+  then enforces the rule in the database.
+- The update also applies 5 ClickHouse migrations: 0057 and 0061 add a `billable_events` table that is filled from new
+  events, scores and Topics summaries and has no expiry, 0058 changes only a column default on `scores`, 0059 drops the
+  three Topics tables and recreates them empty (rows in them are not kept), and 0060 adds a column to a Topics table.
+  No migration rewrites existing traces, observations or events. Take a backup before updating, as for any langfuse
+  update: the migrations are not reversible by the package.
+- **To roll back,** restoring the backup is not enough: 0.14.0 is not expected to start on the newer ClickHouse
+  store. Follow "Rolling back past an update that added ClickHouse migrations" in `docs/KNOWN-ISSUES.md`.
+- Security items in upstream's notes: server-side request forgery in the GitHub Enterprise SSO configuration is
+  prevented (#20164), the sandbox shell timeout is capped at 120 seconds (#20611), media types that carry a risk are
+  served as downloads (#20691), and an API key containing a NUL byte is answered with 401 (#20617). Dependency updates
+  include hono and basic-ftp (#20246).
+
 [0.14.0]
 
 - Update langfuse 4.72.0 to 4.80.0. The update applies 18 PostgreSQL migrations (role assignments backfilled from

@@ -142,6 +142,13 @@ That is deliberate, not a bug: you restored that backup because you wanted its d
 data wins and the older store is discarded. The migration then verifies the copy and only deletes the
 legacy tree once the app has actually served traffic. This path is gate-tested end to end.
 
+### Rolling back past an update that added ClickHouse migrations
+
+0.14.1 adds ClickHouse migrations 0057 to 0061. In a local test, 0.14.0 did not start on a ClickHouse store that
+0.14.1 had migrated ("no migration found for version 61"). So expect that restoring a backup taken before the update
+needs the recipe below before the app can become healthy. Apply it straight away: until then the new
+`billable_events` table counts twice.
+
 ### Recipe: making an in-place restore actually restore ClickHouse
 
 1. Perform the in-place restore as normal and let the app come up.

@@ -7,8 +7,8 @@
   "changelog": "file://CHANGELOG.md",
   "icon": "file://logo.png",
   "tags": [ "notes", "project" ],
-  "version": "0.14.0",
-  "upstreamVersion": "4.80.0",
+  "version": "0.14.1",
+  "upstreamVersion": "4.88.0",
   "healthCheckPath": "/api/public/health",
   "httpPort": 3000,
   "persistentDirs": [ "/var/lib/clickhouse", "/var/lib/minio" ],
@@ -47,5 +47,5 @@
   "contactEmail": "Most+github@OrcadianVole.com",
   "iconUrl": "https://raw.githubusercontent.com/OrcVole/langfuse-cloudron/main/logo.png",
   "mediaLinks": [ "https://raw.githubusercontent.com/OrcVole/langfuse-cloudron/main/logo.png" ],
-  "dockerImage": "ghcr.io/orcvole/langfuse-cloudron@sha256:55f409807027c313b43f28bedc3a53f5fe6444ca641fea1143c13fdd4295a398"
+  "dockerImage": "ghcr.io/orcvole/langfuse-cloudron@sha256:c233fc72a1eaab6662c159066ed9ee209e937765b749c921db7a39781f639537"
 }
