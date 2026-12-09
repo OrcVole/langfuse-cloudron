@@ -30,3 +30,13 @@ Prisma engines.
 - A future upstream change of base (for example Iron Bank Alpine FIPS images, reverted once already in
   PR 18449) will fail the `ldd` or engine-discovery gates at build time, not at runtime.
 - The base's glibc Node is gone with base 6; the package never used it.
+
+## Addendum, 0.14.3 (2026-12-09): Node 26 and the official binary
+
+Langfuse 4.95.0 moved both images from the RHEL `nodejs:24` stream to `nodejs:26` (upstream #21344): `/usr/bin/node` is
+26.13.1 and the shared library is `libnode.so.147`, with ICU data under `/usr/share/node-26/icudata`. The package
+already ran the official nodejs.org binary instead of the RHEL launcher (since 0.13.3), so from 0.14.3 it stops copying
+`libnode.so.*` and the ICU data directory altogether and runs the official 26.15.0 tarball's single binary (full ICU
+built in, OpenSSL built in), checked by sha256 against the signed release. This differs from upstream's own build
+(RPM Node, shared libnode, system OpenSSL in FIPS mode). The `ldd` and native-module build gates decide whether the
+addons load.

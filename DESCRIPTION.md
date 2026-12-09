@@ -1,4 +1,4 @@
-<upstream>4.88.0</upstream>
+<upstream>4.95.0</upstream>
 
 Langfuse is an open-source LLM engineering platform. It gives you observability and tracing for LLM
 applications, evaluations, prompt management, a prompt playground, datasets, and usage/cost metrics —

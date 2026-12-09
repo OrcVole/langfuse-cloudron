@@ -1,3 +1,42 @@
+[0.14.3]
+
+- Update langfuse 4.88.0 to 4.95.0. The update applies 16 PostgreSQL migrations (measured on a test install: 504 to 520): SCIM groups (new tables, and the
+  two role assignment checks are replaced to allow a group as a principal), AI gateway groups, budgets, guardrail
+  options, model access policies and an encryption key table, a billable units view value, and versioned dashboard
+  widgets. One of them adds a "Default" model access policy, with an organisation wide assignment, for every
+  organisation that has AI gateway connections; no existing row is changed or deleted. Another builds an index on
+  dataset items without blocking writes (`CREATE INDEX CONCURRENTLY`), which can take a while on an install with a
+  very large number of dataset items, and a third only changes autovacuum settings on that table. There is no new
+  ClickHouse migration. Upstream edited the SQL of 48 existing ClickHouse migrations to wait for replicas between
+  statements (#21153); an install that has already applied them does not run them again. Take a backup before
+  updating, as for any langfuse update: the migrations are not reversible by the package. An in-place restore still
+  does not roll ClickHouse back (see `docs/KNOWN-ISSUES.md`).
+- Node.js 26.15.0 (upstream security release of 7 December 2026). Upstream's 4.95.0 images moved from Node 24 to
+  Node 26 (#21344); the package follows, using the official nodejs.org build as one self-contained binary instead of
+  upstream's Red Hat build with a shared library.
+- Base image cloudron/base 6.0.2 (Ubuntu security updates).
+- Security: the `hono` library, which upstream's web and worker use indirectly, is updated to 4.13.18, fixing four
+  advisories in 4.13.16 (GHSA-92p4-j3wq-jmqx, GHSA-39q9-qp46-w8xg, GHSA-74fm-fwc7-3fwp, GHSA-h25j-2p75-qj33; #21162).
+  Media that could run script is no longer linked from OCI storage (#20709), the profile picture is kept out of the
+  session token (#21379), and media download links are signed with the bucket of the media row (#21430). Dependency
+  updates include axios, undici, fast-xml-parser, dompurify and tar-fs (#21276, #21309, #21666, #21669, #21511, #21667).
+- Interface changes: the classic navigation and the switch between it and the new navigation are removed, so everyone
+  gets the new navigation (#20999). Where upstream's v4 beta is available, the unified trace and session view is now on
+  by default for those who have both the redesigned session view and the session timeline turned on (#21159). The new
+  dashboard editor is generally available (#21724), and SCIM groups (#19134), audit log download (#21418) and trace
+  evaluations on self-hosted installs (#21672) are new.
+- Observations API (`GET /api/public/v2/observations`): only the requested field groups are returned, so `latency` and
+  `timeToFirstToken` now need `fields=metrics` (#21050). A request that names only unknown field groups gets the
+  default fields (#21055). A slow search that has found nothing yet can return an empty page with a cursor instead of
+  a timeout error; keep following the cursor (#21058). The `limit` of that endpoint must now be an integer (#21584).
+  Prompts are limited in tags per prompt and labels per version (#21362).
+- Data recorded from now on: metadata given as `false`, `0` or an empty string is kept instead of being stored as
+  empty (#21037), and token counts sent over OpenTelemetry by Genkit and the AI SDK are no longer reduced twice for
+  thinking and cached tokens, so their recorded usage and cost can differ from before (#21154).
+- Also from upstream: a dataset item identifier or key containing a NUL byte is rejected with a validation error
+  (#21163). Gateway members can no longer reset or override key budgets that an admin set (#21074). The AI gateway
+  features in these notes need a separate gateway service, which is not part of this package.
+
 [0.14.1]
 
 - Update langfuse 4.80.0 to 4.88.0. The update applies 23 PostgreSQL migrations (session views, AI gateway spend

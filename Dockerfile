@@ -8,17 +8,17 @@
 #   Cloudron REQUIRES the final image stage to be cloudron/base (its dashboard file-manager / web
 #   terminal / log viewer depend on the base userland), and cloudron/base 6.0.0 ships NO Node.js.
 #   From langfuse 4.55 the official images are built on Red Hat UBI 9 micro (glibc 2.34, RHEL's
-#   dynamically linked Node 24 with a separate libnode.so, Prisma "rhel-openssl-3.0.x" engines).
+#   dynamically linked Node (24 until 4.94, 26 from 4.95) with a separate libnode.so, Prisma "rhel-openssl-3.0.x" engines).
 #   Every one of those is glibc-linked and glibc is backward compatible, so they run UNCHANGED on the
-#   base's glibc 2.43. We copy the upstream node + libnode.so.137 and the rhel Prisma engines; the
+#   base's glibc 2.43. We run the official nodejs.org Node (see stage officialnode) with the rhel Prisma engines; the
 #   rest of the closure (libssl, libcrypto, libstdc++, libgcc_s, libz, libm) comes from the base.
 #   Until 4.54 the upstream images were node:24-alpine (musl) and this file carried an isolated musl
 #   userland instead; that is gone. A version bump is "change LANGFUSE_VERSION, rebuild", then re-run
 #   the ldd gates below: they fail the BUILD if upstream changes its libc or node layout again.
 
-ARG LANGFUSE_VERSION=4.88.0
+ARG LANGFUSE_VERSION=4.95.0
 
-# ----- pinned upstream sources (langfuse digests resolved 2026-11-28) -------------------------------------
+# ----- pinned upstream sources (langfuse digests resolved 2026-12-09) -------------------------------------
 # v4.x web/worker images come from ghcr.io: upstream's Docker Hub push for 4.2.0 never happened
 # (Hub tops out at 4.1.0 as of 2026-08-02) while ghcr.io carries the 4.x line under the langfuse org.
 # ClickHouse 26.4 is langfuse v4's RECOMMENDED version (25.12 is the floor); digest re-resolved from
@@ -40,20 +40,27 @@ ARG LANGFUSE_VERSION=4.88.0
 # MinIO's inter-node clustering RPC, inert in the single-node standalone mode this package runs
 # (one MINIO_STORE path, no distributed/erasure-coding flags). Re-check every future bump.
 # mc: same content as before (digest unchanged), only the registry moved.
-FROM ghcr.io/langfuse/langfuse:4.88.0@sha256:272161cfd9e46934c693fbcd9ef160b1b7499a38bc4f836fac78cfa77eb46ccc            AS lfweb
-FROM ghcr.io/langfuse/langfuse-worker:4.88.0@sha256:952869378c3fbb322be31d3aeec85034125ff02e3ab26fbb30b3c38d4b25a944     AS lfworker
+FROM ghcr.io/langfuse/langfuse:4.95.0@sha256:13e20ea705bd54449f8c43535618495a1ff6ad41dab0056ebda89485cbd7e32a            AS lfweb
+FROM ghcr.io/langfuse/langfuse-worker:4.95.0@sha256:9ef1e278d51ba2d348fea78965cb8bd7d13c078bff63026a2fe4a2644acd2dc1     AS lfworker
 FROM docker.io/clickhouse/clickhouse-server:26.4@sha256:c7796a1335d14385c052f10061cf719f4a368a908432ec25980860b1333e9ccd AS clickhouse
 FROM quay.io/minio/minio@sha256:cf3dadcfa1fb0324f43958bad1abba986d53c4ecc04d4d50b46c7dcda28bd3cd                        AS minio
 FROM quay.io/minio/mc@sha256:a7fe349ef4bd8521fb8497f55c6042871b2ae640607cf99d9bede5e9bdf11727                           AS mc
-# Official Node.js 24.22.1 (security release 2026-10-20), glibc build; replaces the RHEL node below. The 4.88.0
-# upstream images (UBI 9.9) ship RHEL's own Node 24.22.1 (upstream #19581 dropped its patched RPMs), so this is redundant.
-FROM docker.io/library/node:24.22.1-bookworm-slim@sha256:2dd9a4f758e173b65fee15388f7706af6fb01ef50cf7a2c0538711d67a6981ae AS officialnode
+# Official Node.js 26.15.0 (security release 2026-12-07) from nodejs.org, checked against the release's SHASUMS256.txt,
+# whose signature was verified with the Node release keys (estate evidence). Upstream's 4.95.0 images moved to Node 26
+# (UBI nodejs:26 RPM, 26.13.1); this is one self-contained binary with full ICU, unlike upstream's shared-libnode build.
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b AS officialnode
+ARG NODE_VERSION=26.15.0
+ARG NODE_SHA256=8cca2e7a67e8e7d21ba7929638b18c5ad1c77a3229c1105b687dd1522b7c3fc6
+RUN set -eux; curl -fsSL -o /tmp/node.tar.xz "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz"; \
+    echo "${NODE_SHA256}  /tmp/node.tar.xz" | sha256sum -c -; \
+    tar -xJf /tmp/node.tar.xz -C /usr/local --strip-components=1 --no-same-owner; rm /tmp/node.tar.xz; \
+    /usr/local/bin/node --version
 
 # =================================================================================================
-# cloudron/base 6.0.1 (Ubuntu 26.04, glibc 2.43; no Node.js, which is why the upstream node is copied
-# below). Tag 6.0.1 resolves to this digest. Re-run the secret scan after rebuilding (field guide
+# cloudron/base 6.0.2 (Ubuntu 26.04, glibc 2.43; no Node.js, which is why the official node is copied
+# below). Tag 6.0.2 resolves to this digest. Re-run the secret scan after rebuilding (field guide
 # #266: the base ships no SSH host keys, found/pinned-ok/expected must all read 0).
-FROM docker.io/cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee
+FROM docker.io/cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b
 
 ARG LANGFUSE_VERSION
 ENV LANGFUSE_VERSION=${LANGFUSE_VERSION}
@@ -66,22 +73,15 @@ ENV LANGFUSE_VERSION=${LANGFUSE_VERSION}
 ARG PKG_VERSION=0.0.0-unset
 
 # -------------------------------------------------------------------------------------------------
-# 1. The upstream Node (RHEL build: a 30 KB launcher plus libnode.so.137) on the base's glibc.
-#    Version-matched to the pinned web image automatically. The launcher's other libraries (libssl,
-#    libcrypto, libstdc++, libgcc_s, libz, libm, libc) are the base's own; the build gates below
-#    prove nothing is "not found" and that Intl, the Prisma CLI and both engines actually run. The base has no Node, so this one is not shadowing anything.
+# 1. Node: the official nodejs.org build (stage officialnode), one self-contained glibc binary with full ICU, so it
+#    needs neither upstream's libnode.so (4.95.0: libnode.so.147) nor its separate ICU data directory
+#    (/usr/share/node-26/icudata); both were copied until 0.14.2 and are not any more. OpenSSL is built in; its other
+#    libraries (libstdc++, libgcc_s, libm, libc) are the base's own; the build gates below prove
+#    nothing is "not found" and that Intl, the Prisma CLI and both engines actually run. The base has no Node, so
+#    this one is not shadowing anything. Upstream's own images run the UBI RPM build (26.13.1, shared libnode).
 # -------------------------------------------------------------------------------------------------
-COPY --from=lfweb /usr/bin/node           /usr/local/bin/node
-COPY --from=lfweb /lib64/libnode.so.137   /usr/local/lib/libnode.so.137
-#    RHEL's Node is a small-icu build whose ICU DATA is a separate file at a compiled-in path. Without
-#    it Intl.Segmenter segfaults (the Prisma CLI hit it at start: SIGSEGV in JSSegments::Create).
-COPY --from=lfweb /usr/share/node-24/icudata /usr/share/node-24/icudata
-#    Node.js 24.22.1 security release (CVE-2026-111497 Brotli RCE, TLS hostname bypasses, CA store): the
-#    upstream image's node was 24.21.0 when this was added (4.72.0; 4.88.0 ships 24.22.1), so the official
-#    self-contained binary replaces the launcher.
-#    libnode.so.137 above stays on disk but is no longer loaded by /usr/local/bin/node.
 COPY --from=officialnode /usr/local/bin/node /usr/local/bin/node
-RUN ldconfig && test "$(node --version)" = "v24.22.1" || { echo "FATAL: node is not v24.22.1"; exit 1; }
+RUN ldconfig && test "$(node --version)" = "v26.15.0" || { echo "FATAL: node is not v26.15.0"; exit 1; }
 
 # -------------------------------------------------------------------------------------------------
 # 2. The Langfuse application trees + Prisma CLI (migrations) + the static ClickHouse migrate binary.
@@ -141,7 +141,7 @@ COPY --from=mc    /usr/bin/mc    /usr/bin/mc
 #    and live libc-isolation proofs run in the runtime smoke test).
 # -------------------------------------------------------------------------------------------------
 RUN echo "== gate: node + shared-library closure ==" && node --version \
- && [ "$(node --version)" = "v24.22.1" ] \
+ && [ "$(node --version)" = "v26.15.0" ] \
  && { ldd /usr/local/bin/node 2>&1 | grep -i 'not found' && { echo 'node: unresolved libs'; exit 1; } || true; } \
  && { ldd /app/code/.engines/query-engine.so.node /app/code/.engines/schema-engine 2>&1 | grep -i 'not found' && { echo 'prisma engines: unresolved libs'; exit 1; } || true; } \
  && node -p "'node '+process.versions.node+' openssl '+process.versions.openssl" \

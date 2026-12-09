@@ -80,12 +80,12 @@ check, gotcha 31 → see ADR 0003).
 - **Commit author:** `OrcVole <Most+github@OrcadianVole.com>`, set **repo-local** (never the machine's
   global git identity); identical author on GitHub + Forgejo. No co-author / AI trailers.
 
-## Pinned upstream (verified by `skopeo inspect`; langfuse images re-resolved 2026-11-28)
+## Pinned upstream (verified by `skopeo inspect`; langfuse images re-resolved 2026-12-09)
 
-- `cloudron/base:6.0.1@sha256:7b1e729960c3ca312d26e886917ba89483241bba0219ff292858e10d9d5768ee` (Ubuntu 26.04, glibc 2.43)
-- `ghcr.io/langfuse/langfuse:4.88.0@sha256:272161cfd9e46934c693fbcd9ef160b1b7499a38bc4f836fac78cfa77eb46ccc`
-  (web — Red Hat UBI 9 micro / glibc since 4.55, formerly `node:24-alpine`; Node 24.22.1 as of 4.88.0; `WORKDIR /app`; runs `node ./web/server.js`)
-- `ghcr.io/langfuse/langfuse-worker:4.88.0@sha256:952869378c3fbb322be31d3aeec85034125ff02e3ab26fbb30b3c38d4b25a944`
+- `cloudron/base:6.0.2@sha256:3b2c72e405f6e04abd52d22fc285e08710df9e6bdaef3c1850b0c27f00d5bc7b` (Ubuntu 26.04, glibc 2.43)
+- `ghcr.io/langfuse/langfuse:4.95.0@sha256:13e20ea705bd54449f8c43535618495a1ff6ad41dab0056ebda89485cbd7e32a`
+  (web — Red Hat UBI 9 micro / glibc since 4.55, formerly `node:24-alpine`; Node 26.13.1 (RPM, shared libnode.so.147) since 4.95.0; the package replaces upstream's Node with the official nodejs.org 26.15.0, one binary with full ICU; `WORKDIR /app`; runs `node ./web/server.js`)
+- `ghcr.io/langfuse/langfuse-worker:4.95.0@sha256:9ef1e278d51ba2d348fea78965cb8bd7d13c078bff63026a2fe4a2644acd2dc1`
   (worker — same base; runs `node worker/dist/index.js`)
 - ClickHouse server — **TBD**, pin `>=24.3` by digest in Phase 1.
 - MinIO server + `mc` — **TBD**, pin by digest in Phase 1.
@@ -94,9 +94,9 @@ check, gotcha 31 → see ADR 0003).
 
 Until upstream 4.54 the images were `node:24-alpine` (musl) and the package ran the upstream musl
 userland in place under `/opt/musl/lib`. From 4.55 upstream builds on Red Hat UBI 9 micro (glibc 2.34,
-RHEL's Node 24 with a separate `libnode.so`, Prisma `rhel-openssl-3.0.x` engines). Those run unchanged
-on the base's newer glibc, so the package now copies `/usr/bin/node` and `/lib64/libnode.so.137` and
-points the Prisma env at the rhel engines. Every bump re-runs the `ldd` build gates, which fail the
+RHEL's Node with a separate `libnode.so`, Prisma `rhel-openssl-3.0.x` engines; Node 24 until 4.94, Node 26 from 4.95). The engines run
+unchanged on the base's newer glibc; since 0.14.3 the package runs the official nodejs.org Node 26 binary (no
+`libnode.so`, no separate ICU data copied) and points the Prisma env at the rhel engines. Every bump re-runs the `ldd` build gates, which fail the
 build if upstream changes its libc or Node layout again.
 
 ## Secrets (first-run-only, idempotent, `/app/data/.secrets`, mode 0600, re-assert every boot)
